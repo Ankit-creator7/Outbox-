@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" class="dark-mode">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta name="robots" content="noindex" />
+    <base href="<%= basePath %>" />
+    <title>Outbox Queue Engine — BullMQ Monitor</title>
+    <link rel="alternate icon" type="image/png" href="<%= favIconAlternative %>">
+    <link rel="icon" type="image/svg+xml" id="fav-logo" href="<%= favIconDefault %>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="static/css/main.04944c4f.css" rel="stylesheet">
+
+    <style>
+      /* ════════════════════════════════════════════════════════════════════════
+         OUTBOX PRO QUEUE DASHBOARD THEME OVERRIDES (Linear / Stripe Aesthetic)
+         ════════════════════════════════════════════════════════════════════════ */
+      :root, .dark-mode {
+        --body-bg: #090D16 !important;
+        --header-bg: #0D1322 !important;
+        --header-height: 72px !important;
+        --menu-width: 280px !important;
+        --card-bg: #111827 !important;
+        --card-bg-hover: #162032 !important;
+        --card-shadow: 0 4px 24px -2px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.08) inset !important;
+        --separator-color: rgba(255, 255, 255, 0.08) !important;
+        --text-color: #E2E8F0 !important;
+        --text-secondary-color: #94A3B8 !important;
+        --accent-color: #818CF8 !important;
+        --accent-color-d1: #C7D2FE !important;
+        
+        /* Queue status badges */
+        --active: #38BDF8 !important;
+        --completed: #10B981 !important;
+        --delayed: #A855F7 !important;
+        --waiting: #F59E0B !important;
+        --failed: #F43F5E !important;
+        --paused: #64748B !important;
+        
+        /* Buttons & Inputs */
+        --button-primary-bg: #4F46E5 !important;
+        --button-primary-hover-bg: #4338CA !important;
+        --button-primary-color: #FFFFFF !important;
+        --input-bg: #1E293B !important;
+        --input-border: rgba(255, 255, 255, 0.12) !important;
+        --input-focus-border: #6366F1 !important;
+        --dropdown-bg: #0F172A !important;
+        --dropdown-border-color: rgba(255, 255, 255, 0.1) !important;
+      }
+
+      body {
+        background-color: var(--body-bg) !important;
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+        letter-spacing: -0.01em;
+        background-image: radial-gradient(circle at 85% 5%, rgba(99, 102, 241, 0.07), transparent 35%),
+                          radial-gradient(circle at 10% 90%, rgba(168, 85, 247, 0.05), transparent 40%) !important;
+        background-attachment: fixed !important;
+        color: var(--text-color) !important;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* Custom High-Priority Header Bar */
+      #outbox-top-nav {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 72px;
+        background: rgba(13, 19, 34, 0.88);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        z-index: 1000;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 1.75rem;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+      }
+
+      .outbox-brand {
+        display: flex;
+        align-items: center;
+        gap: 0.875rem;
+        text-decoration: none;
+        color: #FFFFFF;
+      }
+
+      .outbox-logo-badge {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 0 16px rgba(99, 102, 241, 0.45);
+        color: #FFFFFF;
+        font-weight: 800;
+        font-size: 1.1rem;
+      }
+
+      .outbox-title-group {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .outbox-title-main {
+        font-weight: 700;
+        font-size: 0.95rem;
+        letter-spacing: -0.02em;
+        color: #F8FAFC;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .outbox-version-tag {
+        font-size: 0.65rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        padding: 0.15rem 0.45rem;
+        border-radius: 9999px;
+        background: rgba(99, 102, 241, 0.18);
+        border: 1px solid rgba(129, 140, 248, 0.35);
+        color: #A5B4FC;
+        letter-spacing: 0.04em;
+      }
+
+      .outbox-subtitle {
+        font-size: 0.72rem;
+        color: #94A3B8;
+        font-weight: 500;
+      }
+
+      .outbox-header-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .outbox-stat-pill {
+        display: none;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.35rem 0.75rem;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #CBD5E1;
+      }
+      @media (min-width: 900px) {
+        .outbox-stat-pill { display: flex; }
+      }
+
+      .outbox-nav-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.45rem 0.9rem;
+        border-radius: 9px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.15s ease-in-out;
+        cursor: pointer;
+      }
+
+      .outbox-nav-btn-secondary {
+        background: rgba(255, 255, 255, 0.06);
+        color: #E2E8F0;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .outbox-nav-btn-secondary:hover {
+        background: rgba(255, 255, 255, 0.12);
+        color: #FFFFFF;
+        border-color: rgba(255, 255, 255, 0.2);
+        transform: translateY(-1px);
+      }
+
+      .outbox-nav-btn-primary {
+        background: linear-gradient(135deg, #4F46E5 0%, #6366F1 100%);
+        color: #FFFFFF;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        box-shadow: 0 2px 10px rgba(79, 70, 229, 0.35);
+      }
+      .outbox-nav-btn-primary:hover {
+        background: linear-gradient(135deg, #4338CA 0%, #4F46E5 100%);
+        box-shadow: 0 4px 14px rgba(79, 70, 229, 0.5);
+        transform: translateY(-1px);
+      }
+
+      /* Adjust default Bull Board layout */
+      main {
+        padding-top: 72px !important;
+      }
+
+      /* Bull Board default Header adjustments */
+      header[class*="header"] {
+        display: none !important;
+      }
+
+      /* Sidebar Navigation Overrides */
+      aside[class*="aside"] {
+        top: 72px !important;
+        background: #0D1322 !important;
+        border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+        box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3) !important;
+        padding-top: 1rem !important;
+      }
+
+      /* Queue list items */
+      ul[class*="menu"] li a {
+        border-radius: 8px !important;
+        margin: 0.25rem 0.75rem !important;
+        padding: 0.65rem 0.85rem !important;
+        font-weight: 600 !important;
+        font-size: 0.85rem !important;
+        color: #94A3B8 !important;
+        border-left: none !important;
+        transition: all 0.15s ease !important;
+      }
+
+      ul[class*="menu"] li a:hover {
+        background: rgba(255, 255, 255, 0.06) !important;
+        color: #F8FAFC !important;
+      }
+
+      ul[class*="menu"] li a[class*="active"] {
+        background: linear-gradient(90deg, rgba(79, 70, 229, 0.25) 0%, rgba(99, 102, 241, 0.12) 100%) !important;
+        border: 1px solid rgba(99, 102, 241, 0.4) !important;
+        color: #FFFFFF !important;
+        box-shadow: 0 2px 8px rgba(79, 70, 229, 0.2) !important;
+      }
+
+      /* Tabs Navigation styling */
+      ul[class*="status-menu"], div[class*="statusMenu"], div[role="tablist"] {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+        padding-bottom: 0.5rem !important;
+        gap: 0.35rem !important;
+      }
+
+      /* Individual Tab links */
+      a[class*="statusMenu"], button[role="tab"], div[class*="tab"] {
+        font-family: 'Plus Jakarta Sans', sans-serif !important;
+        font-weight: 600 !important;
+        font-size: 0.8rem !important;
+        letter-spacing: 0.02em !important;
+        padding: 0.45rem 0.85rem !important;
+        border-radius: 8px !important;
+        transition: all 0.15s ease !important;
+      }
+
+      /* Cards & Job Rows */
+      div[class*="card"], li[class*="card"], div[class*="item"] {
+        background: #111827 !important;
+        border: 1px solid rgba(255, 255, 255, 0.07) !important;
+        border-radius: 12px !important;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25) !important;
+        transition: transform 0.12s ease, border-color 0.12s ease !important;
+      }
+
+      div[class*="card"]:hover {
+        border-color: rgba(99, 102, 241, 0.3) !important;
+      }
+
+      /* Monospace Code & Job IDs */
+      code, pre, [class*="json"], [class*="data"] {
+        font-family: 'JetBrains Mono', monospace !important;
+        font-size: 0.82rem !important;
+        background: #090D16 !important;
+        border-radius: 8px !important;
+      }
+
+      /* Empty State refinement */
+      div[class*="empty"], div:has(> p:contains("No queues")) {
+        padding: 3rem 1rem !important;
+        text-align: center !important;
+        color: #94A3B8 !important;
+      }
+
+      /* Scrollbars */
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #090D16;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #1E293B;
+        border-radius: 4px;
+        border: 2px solid #090D16;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #334155;
+      }
+    </style>
+</head>
+<body class="dark-mode">
+
+<!-- Custom Sleek Navigation Header -->
+<nav id="outbox-top-nav">
+  <a href="http://localhost:3000/dashboard" class="outbox-brand" title="Return to Outbox Dashboard">
+    <div class="outbox-logo-badge">⚡</div>
+    <div class="outbox-title-group">
+      <div class="outbox-title-main">
+        <span>OUTBOX QUEUE ENGINE</span>
+        <span class="outbox-version-tag">BullMQ 5.0</span>
+      </div>
+      <span class="outbox-subtitle">Distributed delayed queue • 0-Cron architecture • SHA-256 idempotency</span>
+    </div>
+  </a>
+
+  <div class="outbox-header-actions">
+    <div class="outbox-stat-pill">
+      <span style="width: 8px; height: 8px; border-radius: 50%; background: #10B981; box-shadow: 0 0 8px #10B981;"></span>
+      <span>Redis 7.0 Connected</span>
+    </div>
+
+    <div class="outbox-stat-pill">
+      <span style="width: 8px; height: 8px; border-radius: 50%; background: #38BDF8;"></span>
+      <span>PostgreSQL 15</span>
+    </div>
+
+    <a href="http://localhost:3000/dashboard" class="outbox-nav-btn outbox-nav-btn-secondary">
+      <span>← Return to App</span>
+    </a>
+
+    <a href="http://localhost:3000/dashboard/compose" class="outbox-nav-btn outbox-nav-btn-primary">
+      <span>+ Compose Campaign</span>
+    </a>
+  </div>
+</nav>
+
+<script id="__UI_CONFIG__" type="application/json"><%- uiConfig %></script>
+<div id="root">
+  <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;background:#090D16;font-family:'Plus Jakarta Sans',sans-serif;color:#94A3B8;font-size:0.85rem;gap:1rem;letter-spacing:0.05em;">
+    <span style="display:flex;gap:0.5rem;">
+      <span style="width:0.6rem;height:0.6rem;border-radius:50%;background:#4F46E5;animation:bb-pulse 1.2s ease-in-out infinite;"></span>
+      <span style="width:0.6rem;height:0.6rem;border-radius:50%;background:#6366F1;animation:bb-pulse 1.2s ease-in-out 0.15s infinite;"></span>
+      <span style="width:0.6rem;height:0.6rem;border-radius:50%;background:#818CF8;animation:bb-pulse 1.2s ease-in-out 0.3s infinite;"></span>
+    </span>
+    Connecting to BullMQ Queue Engine...
+  </div>
+  <style>@keyframes bb-pulse{0%,80%,100%{opacity:.2;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}</style>
+</div>
+
+<script defer src="static/js/lib-react.719eb9c0.js"></script>
+<script defer src="static/js/lib-router.d467d5aa.js"></script>
+<script defer src="static/js/lib-axios.748d6a60.js"></script>
+<script defer src="static/js/6693.47be15e9.js"></script>
+<script defer src="static/js/main.27c96d4e.js"></script>
+</body>
+</html>

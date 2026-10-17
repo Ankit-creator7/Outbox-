@@ -1,0 +1,205 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Prisma Schema — Outbox Email Job Scheduler
+// ─────────────────────────────────────────────────────────────────────────────
+// Design decisions documented inline. Read top-to-bottom.
+//
+// Key modeling choices:
+//   1. Users ←→ Senders is 1:N. A user can connect multiple sender addresses.
+//   2. Campaigns belong to a User AND reference a specific Sender.
+//   3. Each Email row carries an idempotency_key (SHA-256 hash) with a unique
+//      constraint so the DB is the last line of defense against double-sends.
+//   4. SlackConfig is 1:1 per user (one Slack workspace integration per account).
+//   5. All timestamps use UTC (Prisma default).
+// ─────────────────────────────────────────────────────────────────────────────
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Users ──────────────────────────────────────────────────────────────────
+// Created on first Google OAuth login. google_id is the stable identifier from
+// Google's `sub` claim — never changes even if the user changes their email.
+model User {
+  id        String   @id @default(uuid()) @db.Uuid
+  googleId  String   @unique @map("google_id")
+  email     String   @unique
+  name      String
+  avatarUrl String?  @map("avatar_url")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  senders     Sender[]
+  campaigns   Campaign[]
+  slackConfig SlackConfig?
+
+  @@map("users")
+}
+
+// ─── Senders ────────────────────────────────────────────────────────────────
+// Each sender represents a connected email address with its own SMTP credentials
+// and independent rate limit. In production these would be OAuth tokens to Gmail/
+// Outlook; for this project we use Ethereal SMTP credentials per sender.
+//
+// maxEmailsPerHour: the per-sender rate limit. The BullMQ worker checks this
+// against a Redis counter keyed by (senderId, hourSlot).
+model Sender {
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String   @map("user_id") @db.Uuid
+  email           String
+  displayName     String   @map("display_name")
+  smtpHost        String   @default("smtp.ethereal.email") @map("smtp_host")
+  smtpPort        Int      @default(587) @map("smtp_port")
+  smtpUser        String   @map("smtp_user")
+  smtpPass        String   @map("smtp_pass")
+  maxEmailsPerHour Int     @default(50) @map("max_emails_per_hour")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaigns Campaign[]
+  emails    Email[]
+
+  // A user can't connect the same email address twice
+  @@unique([userId, email])
+  @@map("senders")
+}
+
+// ─── Campaigns ──────────────────────────────────────────────────────────────
+// A campaign is a batch of emails to send. The subject and body support simple
+// template variables like {{firstName}}, {{company}} that get interpolated
+// per-recipient at send time.
+//
+// scheduledAt: when the campaign should start sending. BullMQ delayed jobs are
+// created with `delay = scheduledAt - now()`.
+model Campaign {
+  id                 String         @id @default(uuid()) @db.Uuid
+  userId             String         @map("user_id") @db.Uuid
+  senderId           String         @map("sender_id") @db.Uuid
+  name               String
+  subjectTemplate    String         @map("subject_template")
+  bodyTemplate       String         @map("body_template") @db.Text
+  status             CampaignStatus @default(DRAFT)
+  scheduledAt        DateTime?      @map("scheduled_at")
+  // Figma: "Delay between 2 emails" — seconds to wait between consecutive
+  // sends within this campaign. Used to stagger BullMQ job delays so we
+  // don't fire all emails at the exact same instant.
+  delayBetweenEmails Int            @default(0) @map("delay_between_emails")
+  totalRecipients    Int            @default(0) @map("total_recipients")
+  sentCount          Int            @default(0) @map("sent_count")
+  failedCount        Int            @default(0) @map("failed_count")
+  createdAt          DateTime       @default(now()) @map("created_at")
+  updatedAt          DateTime       @updatedAt @map("updated_at")
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sender Sender @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  emails Email[]
+
+  @@index([userId, status])
+  @@index([scheduledAt])
+  @@map("campaigns")
+}
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  PAUSED
+  FAILED
+}
+
+// ─── Emails ─────────────────────────────────────────────────────────────────
+// Each row = one email to one recipient in one campaign.
+//
+// idempotencyKey: SHA-256(campaignId + recipientEmail + scheduledRunTimestamp).
+// The UNIQUE constraint here is the last-resort guard against double sends.
+// The fast path checks Redis first (SET NX), and only if that passes do we
+// proceed to SMTP. If the server crashes between Redis SET and Postgres INSERT,
+// the Redis key expires in 24h and the Postgres unique constraint prevents a
+// second insert on retry.
+//
+// bullmqJobId: stored so we can look up / cancel specific BullMQ jobs from
+// the API layer (e.g., user cancels a campaign).
+model Email {
+  id              String      @id @default(uuid()) @db.Uuid
+  campaignId      String      @map("campaign_id") @db.Uuid
+  senderId        String      @map("sender_id") @db.Uuid
+  recipientEmail  String      @map("recipient_email")
+  recipientName   String?     @map("recipient_name")
+  subject         String
+  body            String      @db.Text
+  status          EmailStatus @default(PENDING)
+  idempotencyKey  String      @unique @map("idempotency_key")
+  bullmqJobId     String?     @map("bullmq_job_id")
+  sentAt          DateTime?   @map("sent_at")
+  errorMessage    String?     @map("error_message") @db.Text
+  retryCount      Int         @default(0) @map("retry_count")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  campaign    Campaign     @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  sender      Sender       @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  attachments Attachment[]
+
+  @@index([campaignId, status])
+  @@index([senderId, status])
+  @@index([recipientEmail])
+  @@index([sentAt])
+  @@map("emails")
+}
+
+enum EmailStatus {
+  PENDING
+  QUEUED
+  SENDING
+  SENT
+  FAILED
+  RATE_LIMITED
+  CANCELLED
+}
+
+// ─── SlackConfig ────────────────────────────────────────────────────────────
+// One Slack integration per user. Stores the incoming webhook URL obtained
+// through the Slack OAuth flow. When a sender hits their rate limit, the
+// worker fires a notification to this webhook.
+model SlackConfig {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @unique @map("user_id") @db.Uuid
+  teamId      String   @map("team_id")
+  teamName    String   @map("team_name")
+  channelId   String   @map("channel_id")
+  channelName String   @map("channel_name")
+  webhookUrl  String   @map("webhook_url")
+  accessToken String   @map("access_token")
+  enabled     Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("slack_configs")
+}
+
+// ─── Attachments ────────────────────────────────────────────────────────────
+// Figma shows image attachments in the compose view and email detail view.
+// Stores file metadata. For Ethereal, we inline attachments as base64 in the
+// SMTP payload. In production, these would be stored in object storage (S3/GCS).
+model Attachment {
+  id          String   @id @default(uuid()) @db.Uuid
+  emailId     String   @map("email_id") @db.Uuid
+  filename    String
+  mimeType    String   @map("mime_type")
+  sizeBytes   Int      @map("size_bytes")
+  // Base64-encoded content (fine for Ethereal/demo; production would use a URL)
+  content     String   @db.Text
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  email Email @relation(fields: [emailId], references: [id], onDelete: Cascade)
+
+  @@map("attachments")
+}
