@@ -94,27 +94,66 @@ router.post("/", async (req, res) => {
 // Auto-provision an Ethereal SMTP test account for instant testing
 router.post("/provision-ethereal", async (req, res) => {
   try {
-    const testAccount = await nodemailer.createTestAccount();
-    const displayName = req.body.displayName || req.user!.name || "Test Sender";
-    const maxEmailsPerHour = Number(req.body.maxEmailsPerHour) || 10;
+    // Explicitly enforce cache disable so every call generates a brand-new test mailbox
+    process.env.ETHEREAL_CACHE = "false";
 
-    const sender = await prisma.sender.upsert({
-      where: {
-        userId_email: {
-          userId: req.user!.id,
-          email: testAccount.user,
-        },
-      },
-      update: {
-        displayName,
-        smtpHost: testAccount.smtp.host,
-        smtpPort: testAccount.smtp.port,
-        smtpUser: testAccount.user,
-        smtpPass: testAccount.pass,
-        maxEmailsPerHour,
-      },
-      create: {
-        userId: req.user!.id,
+    const userId = req.user!.id;
+    const existingCount = await prisma.sender.count({ where: { userId } });
+
+    let testAccount: nodemailer.TestAccount | null = null;
+    let lastError: any = null;
+
+    // Retry up to 3 times to get a fresh, non-colliding test account from Ethereal
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        const candidate = await nodemailer.createTestAccount();
+        // Guard against any collision with existing accounts for this user
+        const existingSender = await prisma.sender.findUnique({
+          where: {
+            userId_email: {
+              userId,
+              email: candidate.user,
+            },
+          },
+        });
+
+        if (!existingSender) {
+          testAccount = candidate;
+          break;
+        }
+
+        logger.warn(
+          { attempt, email: candidate.user, userId },
+          "Ethereal returned an account that is already connected for this user. Retrying..."
+        );
+      } catch (err: any) {
+        lastError = err;
+        logger.warn(
+          { attempt, err: err?.message || err },
+          "Attempt to create Ethereal test account failed, retrying..."
+        );
+        if (attempt < 3) {
+          await new Promise((resolve) => setTimeout(resolve, 600));
+        }
+      }
+    }
+
+    if (!testAccount) {
+      throw lastError || new Error("Failed to obtain a fresh test account from Ethereal");
+    }
+
+    const defaultName = `Test Mailbox #${existingCount + 1}`;
+    const displayName =
+      req.body.displayName &&
+      req.body.displayName !== "Test Mailbox" &&
+      req.body.displayName !== "Test Sender"
+        ? req.body.displayName
+        : defaultName;
+    const maxEmailsPerHour = Number(req.body.maxEmailsPerHour) || 20;
+
+    const sender = await prisma.sender.create({
+      data: {
+        userId,
         email: testAccount.user,
         displayName,
         smtpHost: testAccount.smtp.host,
@@ -126,18 +165,26 @@ router.post("/provision-ethereal", async (req, res) => {
     });
 
     logger.info(
-      { senderId: sender.id, user: testAccount.user },
+      { senderId: sender.id, user: testAccount.user, displayName },
       "Auto-provisioned Ethereal sender"
     );
 
     res.status(201).json({
       sender,
       webUrl: testAccount.web,
-      message: "Ethereal test sender provisioned and connected successfully!",
+      message: `Ethereal sender "${displayName}" provisioned successfully!`,
     });
-  } catch (error) {
-    logger.error({ error }, "Failed to provision Ethereal account");
-    res.status(500).json({ error: "Failed to provision test account" });
+  } catch (error: any) {
+    logger.error(
+      { error: error?.message || error, stack: error?.stack },
+      "Failed to provision Ethereal account"
+    );
+    res.status(500).json({
+      error: "Failed to provision test account",
+      message:
+        error?.message ||
+        "The test mail service was temporarily unavailable. Please try again in a moment.",
+    });
   }
 });
 

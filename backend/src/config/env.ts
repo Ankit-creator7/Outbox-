@@ -9,6 +9,9 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
+// Ensure nodemailer does not cache test accounts across requests
+process.env.ETHEREAL_CACHE = process.env.ETHEREAL_CACHE || "false";
+
 const envSchema = z.object({
   // Server
   PORT: z.coerce.number().default(4000),

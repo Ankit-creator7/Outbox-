@@ -15,6 +15,8 @@ import {
   Server,
   Plus,
   Radio,
+  Trash2,
+  Loader2,
 } from "lucide-react";
 
 interface SenderItem {
@@ -69,6 +71,11 @@ export default function UnifiedHubModal({
     maxEmailsPerHour: 50,
   });
   const [senderLoading, setSenderLoading] = useState(false);
+  const [senderStatus, setSenderStatus] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
+  const [deletingSenderId, setDeletingSenderId] = useState<string | null>(null);
 
   // Slack Form
   const [isEditingSlack, setIsEditingSlack] = useState(false);
@@ -83,6 +90,7 @@ export default function UnifiedHubModal({
   // 1-Click Ethereal Provisioning
   const handleProvisionEthereal = async () => {
     setSenderLoading(true);
+    setSenderStatus(null);
     try {
       const res = await fetch("/api/senders/provision-ethereal", {
         method: "POST",
@@ -93,13 +101,57 @@ export default function UnifiedHubModal({
       if (res.ok) {
         onSendersUpdated();
         window.dispatchEvent(new Event("senders-updated"));
+        setSenderStatus({
+          type: "success",
+          message: data.message || "Ethereal test mailbox provisioned successfully!",
+        });
       } else {
-        alert(data.message || data.error || "Failed to provision ethereal sender");
+        setSenderStatus({
+          type: "error",
+          message:
+            data.message ||
+            data.error ||
+            "Failed to provision test account. Please try again.",
+        });
       }
     } catch (err: any) {
-      alert(err.message || "Failed to provision ethereal sender");
+      setSenderStatus({
+        type: "error",
+        message: err.message || "Failed to provision test account",
+      });
     } finally {
       setSenderLoading(false);
+    }
+  };
+
+  // Delete / Disconnect Sender
+  const handleDeleteSender = async (id: string, email: string) => {
+    if (!confirm(`Are you sure you want to disconnect sender ${email}?`)) return;
+    setDeletingSenderId(id);
+    setSenderStatus(null);
+    try {
+      const res = await fetch(`/api/senders/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        onSendersUpdated();
+        window.dispatchEvent(new Event("senders-updated"));
+        setSenderStatus({
+          type: "success",
+          message: `Sender ${email} disconnected successfully.`,
+        });
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setSenderStatus({
+          type: "error",
+          message: data.message || data.error || "Failed to delete sender",
+        });
+      }
+    } catch (err: any) {
+      setSenderStatus({
+        type: "error",
+        message: err.message || "Failed to delete sender",
+      });
+    } finally {
+      setDeletingSenderId(null);
     }
   };
 
@@ -107,10 +159,14 @@ export default function UnifiedHubModal({
   const handleAddCustomSender = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!customSender.email || !customSender.displayName) {
-      alert("Please enter display name and email address.");
+      setSenderStatus({
+        type: "error",
+        message: "Please enter display name and email address.",
+      });
       return;
     }
     setSenderLoading(true);
+    setSenderStatus(null);
     try {
       const res = await fetch("/api/senders", {
         method: "POST",
@@ -122,6 +178,10 @@ export default function UnifiedHubModal({
         onSendersUpdated();
         window.dispatchEvent(new Event("senders-updated"));
         setSenderSubTab("list");
+        setSenderStatus({
+          type: "success",
+          message: `Sender ${customSender.email} connected successfully!`,
+        });
         setCustomSender({
           displayName: "",
           email: "",
@@ -132,10 +192,16 @@ export default function UnifiedHubModal({
           maxEmailsPerHour: 50,
         });
       } else {
-        alert(data.message || data.error || "Failed to add sender");
+        setSenderStatus({
+          type: "error",
+          message: data.message || data.error || "Failed to add sender",
+        });
       }
     } catch (err: any) {
-      alert(err.message || "Failed to connect custom sender");
+      setSenderStatus({
+        type: "error",
+        message: err.message || "Failed to connect custom sender",
+      });
     } finally {
       setSenderLoading(false);
     }
@@ -296,6 +362,33 @@ export default function UnifiedHubModal({
           {/* ──────── TAB 1: SENDERS & QUOTAS ──────── */}
           {activeTab === "senders" && (
             <div className="space-y-4">
+              {/* Inline Status Message */}
+              {senderStatus && (
+                <div
+                  className={`p-3 rounded-xl text-xs font-medium flex items-center justify-between transition-all ${
+                    senderStatus.type === "success"
+                      ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                      : "bg-rose-50 text-rose-800 border border-rose-200"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    {senderStatus.type === "success" ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    ) : (
+                      <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                    )}
+                    <span>{senderStatus.message}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSenderStatus(null)}
+                    className="text-slate-400 hover:text-slate-600 ml-2 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                   Connected Mailboxes
@@ -349,9 +442,24 @@ export default function UnifiedHubModal({
                                 </span>
                               </div>
                             </div>
-                            <span className="text-[11px] font-bold text-slate-700 bg-white px-2 py-0.5 rounded-lg border border-slate-200 shadow-2xs">
-                              {count} / {limit} per hour
-                            </span>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[11px] font-bold text-slate-700 bg-white px-2 py-0.5 rounded-lg border border-slate-200 shadow-2xs">
+                                {count} / {limit} per hour
+                              </span>
+                              <button
+                                type="button"
+                                title="Disconnect sender"
+                                disabled={deletingSenderId === s.id}
+                                onClick={() => handleDeleteSender(s.id, s.email)}
+                                className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer disabled:opacity-40"
+                              >
+                                {deletingSenderId === s.id ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                )}
+                              </button>
+                            </div>
                           </div>
 
                           {/* Rate Limit Meter */}
@@ -387,8 +495,17 @@ export default function UnifiedHubModal({
                       disabled={senderLoading}
                       className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-xl text-xs font-semibold shadow-xs flex items-center gap-1.5 transition cursor-pointer"
                     >
-                      <Zap className="w-3.5 h-3.5" />
-                      <span>{senderLoading ? "Provisioning..." : "+ 1-Click Ethereal Test Sender"}</span>
+                      {senderLoading ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>Provisioning...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Zap className="w-3.5 h-3.5" />
+                          <span>+ 1-Click Ethereal Test Sender</span>
+                        </>
+                      )}
                     </button>
                     <span className="text-[11px] text-slate-400">
                       Independent non-blocking hourly rate limits enforced via Redis.
