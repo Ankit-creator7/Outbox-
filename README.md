@@ -1,4 +1,5 @@
 # Outbox — Full-Stack Email Job Scheduler
+📹 **[Click here to watch Demo Video](https://www.loom.com/share/e3f05cb17fc248bfb2ffa691bee3ae92)**
 
 [![Node.js](https://img.shields.io/badge/Node.js-18%2B-green.svg)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6-blue.svg)](https://www.typescriptlang.org/)
