@@ -169,8 +169,43 @@ export default function QueueDashboardPage() {
       {/* 2. Main Content */}
       {viewMode === "bullboard" ? (
         /* Embedded Bull Board Full-Height Frame */
-        <div className="flex-1 w-full h-[calc(100vh-80px)] bg-slate-950 p-3">
-          <div className="w-full h-full rounded-2xl overflow-hidden border border-slate-800 shadow-xl">
+        <div className="flex-1 w-full h-[calc(100vh-80px)] bg-slate-950 p-4 flex flex-col space-y-3">
+          {/* Helpful Navigation & Environment Info Bar */}
+          <div className="bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white flex flex-wrap items-center justify-between gap-3 shrink-0">
+            <div className="flex items-center gap-2.5">
+              <Server className="w-4 h-4 text-indigo-400 shrink-0" />
+              <div className="text-xs">
+                <span className="font-semibold text-slate-200">Bull Board Queue Engine</span>
+                <span className="text-slate-400 mx-1.5">•</span>
+                <span className="text-slate-400">
+                  Served directly by Express on{" "}
+                  <code className="bg-slate-800 text-indigo-300 px-1.5 py-0.5 rounded font-mono text-[11px]">
+                    http://localhost:4000/admin/queues
+                  </code>
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => setViewMode("overview")}
+                className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg font-medium transition cursor-pointer"
+              >
+                ← Back to Overview &amp; Jobs
+              </button>
+              <a
+                href="http://localhost:4000/admin/queues"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-semibold flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <span>Open in Tab</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
+          </div>
+
+          <div className="flex-1 w-full rounded-2xl overflow-hidden border border-slate-800 shadow-xl bg-slate-900">
             <iframe
               src="http://localhost:4000/admin/queues"
               title="Bull Board"
