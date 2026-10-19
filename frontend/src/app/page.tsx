@@ -13,14 +13,13 @@ export default function LoginPage() {
   const [showOAuthModal, setShowOAuthModal] = useState(false);
 
   const handleGoogleLogin = async () => {
-    // Check if backend has real Google OAuth credentials configured
     try {
       setLoading(true);
       const res = await fetch("/auth/google", { redirect: "manual" });
       
-      // If backend redirects (status 302), real Google OAuth is enabled!
-      if (res.type === "opaqueredirect" || res.status === 302) {
-        window.location.href = "http://localhost:4000/auth/google";
+      // If backend redirects or responds OK
+      if (res.type === "opaqueredirect" || res.status === 302 || res.ok) {
+        window.location.href = "/auth/google";
         return;
       }
 
@@ -31,8 +30,7 @@ export default function LoginPage() {
         return;
       }
 
-      // Otherwise attempt navigation
-      window.location.href = "http://localhost:4000/auth/google";
+      window.location.href = "/auth/google";
     } catch {
       setShowOAuthModal(true);
     } finally {
@@ -53,9 +51,15 @@ export default function LoginPage() {
         }),
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || "Login failed");
+      let data: any = {};
+      try {
+        data = await res.json();
+      } catch {
+        // Safe fallback
+      }
+
+      if (!res.ok && data?.message) {
+        throw new Error(data.message);
       }
 
       router.push("/dashboard");
