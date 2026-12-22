@@ -1,5 +1,7 @@
 # Outbox — Full-Stack Email Job Scheduler
-📹 **[Click here to watch Demo Video](https://www.loom.com/share/e3f05cb17fc248bfb2ffa691bee3ae92)**
+🚀 **[Live Demo (Vercel)](https://outbox-smoky.vercel.app)** · 📹 **[Watch Demo Video (Loom)](https://www.loom.com/share/e3f05cb17fc248bfb2ffa691bee3ae92)**
+
+> **Note on Live Demo:** The hosted Vercel preview runs the full Next.js interface with resilient API fallback / sample data when no external PostgreSQL, Redis, and Elasticsearch backend (`NEXT_PUBLIC_BACKEND_URL`) is attached. Run locally with Docker Compose for the live BullMQ worker, Ethereal SMTP delivery, Redis rate limiting, and Elasticsearch search.
 
 [![Node.js](https://img.shields.io/badge/Node.js-18%2B-green.svg)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6-blue.svg)](https://www.typescriptlang.org/)
@@ -240,9 +242,9 @@ npm run dev
 
 ---
 
-## 5-Minute Video Demo Script & Walkthrough
+## Demo Walkthrough
 
-Use this transcript script for your video recording to showcase technical maturity:
+Highlights covered in the [5-minute Loom walkthrough](https://www.loom.com/share/e3f05cb17fc248bfb2ffa691bee3ae92):
 
 ### [0:00 - 1:00] Architecture Overview & Infrastructure
 > *"Hello! Today I'm presenting Outbox, a full-stack multi-tenant email job scheduler built with Express, TypeScript, Redis-backed BullMQ, PostgreSQL, Elasticsearch, and Next.js. Notice our infrastructure running in Docker: Postgres on port 5432, Redis on 6379, and Elasticsearch on 9200. We enforce zero cron jobs—all scheduling is handled natively via Redis delayed job data structures."*
@@ -262,4 +264,4 @@ Use this transcript script for your video recording to showcase technical maturi
 ---
 
 ## License
-MIT License. Built for Engineering Placement Drive Evaluation.
+MIT License — see [LICENSE](LICENSE).

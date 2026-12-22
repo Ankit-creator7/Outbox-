@@ -68,7 +68,16 @@ router.get("/:id", async (req, res) => {
     const campaign = await prisma.campaign.findFirst({
       where: { id: req.params.id, userId: req.user!.id },
       include: {
-        sender: true,
+        sender: {
+          select: {
+            id: true,
+            email: true,
+            displayName: true,
+            smtpHost: true,
+            smtpPort: true,
+            maxEmailsPerHour: true,
+          },
+        },
         emails: {
           orderBy: { createdAt: "asc" },
         },

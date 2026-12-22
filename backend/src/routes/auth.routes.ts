@@ -32,7 +32,7 @@ router.get("/google", (req, res, next) => {
 router.get(
   "/google/callback",
   passport.authenticate("google", {
-    failureRedirect: `${env.FRONTEND_URL}/login?error=auth_failed`,
+    failureRedirect: `${env.FRONTEND_URL}/?error=auth_failed`,
   }),
   (req, res) => {
     // Successful login redirects to frontend dashboard
@@ -70,7 +70,7 @@ router.post("/logout", (req, res, next) => {
       if (destroyErr) {
         logger.error({ destroyErr }, "Error destroying session in Redis");
       }
-      res.clearCookie("connect.sid");
+      res.clearCookie("outbox.sid");
       res.json({ success: true, message: "Logged out successfully" });
     });
   });
@@ -79,8 +79,9 @@ router.post("/logout", (req, res, next) => {
 // Dev Login Helper: instant test login without Google OAuth credentials
 if (process.env.NODE_ENV !== "production") {
   router.post("/dev-login", async (req, res) => {
-    const email = req.body.email || "oliver.brown@domain.io";
-    const name = req.body.name || "Oliver Brown";
+    const body = req.body ?? {};
+    const email = typeof body.email === "string" && body.email.trim() ? body.email.trim() : "oliver.brown@domain.io";
+    const name = typeof body.name === "string" && body.name.trim() ? body.name.trim() : "Oliver Brown";
 
     const user = await prisma.user.upsert({
       where: { email },

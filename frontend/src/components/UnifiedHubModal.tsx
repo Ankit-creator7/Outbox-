@@ -885,9 +885,13 @@ export default function UnifiedHubModal({
                   </p>
                 </div>
                 <a
-                  href="http://localhost:4000/admin/queues"
-                  target="_blank"
-                  rel="noreferrer"
+                  href={
+                    process.env.NEXT_PUBLIC_BACKEND_URL
+                      ? `${process.env.NEXT_PUBLIC_BACKEND_URL.replace(/\/+$/, "")}/admin/queues`
+                      : "/dashboard/queue"
+                  }
+                  target={process.env.NEXT_PUBLIC_BACKEND_URL ? "_blank" : undefined}
+                  rel={process.env.NEXT_PUBLIC_BACKEND_URL ? "noreferrer" : undefined}
                   className="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs rounded-xl shadow-xs flex items-center gap-1.5 transition"
                 >
                   <span>Open Bull Board</span>

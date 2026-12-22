@@ -10,6 +10,7 @@ import { ExpressAdapter } from "@bull-board/express";
 import { emailQueue } from "../queue/email.queue";
 import { redis } from "../config/redis";
 import { requireAuth } from "../auth/middleware";
+import { env } from "../config/env";
 
 const serverAdapter = new ExpressAdapter();
 serverAdapter.setBasePath("/admin/queues");
@@ -26,8 +27,8 @@ createBullBoard({
     uiConfig: {
       boardTitle: "Outbox Queue Engine",
       miscLinks: [
-        { text: "← Back to Dashboard", url: "http://localhost:3000/dashboard" },
-        { text: "+ Compose Campaign", url: "http://localhost:3000/dashboard/compose" },
+        { text: "← Back to Dashboard", url: `${env.FRONTEND_URL}/dashboard` },
+        { text: "+ Compose Campaign", url: `${env.FRONTEND_URL}/dashboard/compose` },
       ],
       environment: {
         label: "BullMQ 5.0 • Redis 7.0 • PostgreSQL 15",

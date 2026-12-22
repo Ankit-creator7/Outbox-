@@ -31,6 +31,11 @@ export async function PATCH(
         sender.rateLimit.maxPerHour = body.maxEmailsPerHour;
       }
     }
-    return NextResponse.json({ sender });
+    if (!sender) {
+      return NextResponse.json({ error: "Sender not found" }, { status: 404 });
+    }
+    const { smtpPass, ...safeSender } = sender;
+    void smtpPass;
+    return NextResponse.json({ sender: safeSender });
   });
 }

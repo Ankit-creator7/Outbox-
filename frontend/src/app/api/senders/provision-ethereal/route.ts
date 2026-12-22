@@ -31,10 +31,12 @@ export async function POST(req: NextRequest) {
     };
 
     demoSenders.push(newSender);
+    const { smtpPass, ...safeSender } = newSender;
+    void smtpPass;
 
     return NextResponse.json(
       {
-        sender: newSender,
+        sender: safeSender,
         webUrl: "https://ethereal.email",
         message: `Ethereal sender "${displayName}" provisioned successfully!`,
       },

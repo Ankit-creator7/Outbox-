@@ -212,7 +212,16 @@ router.get("/:id", async (req, res) => {
         campaign: { userId: req.user!.id },
       },
       include: {
-        sender: true,
+        sender: {
+          select: {
+            id: true,
+            email: true,
+            displayName: true,
+            smtpHost: true,
+            smtpPort: true,
+            maxEmailsPerHour: true,
+          },
+        },
         campaign: true,
         attachments: true,
       },

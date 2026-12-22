@@ -12,6 +12,31 @@ import { logger } from "../lib/logger";
 const router = Router();
 router.use(requireAuth);
 
+function isSafeWebhookUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "https:") return false;
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === "localhost" ||
+      host === "::1" ||
+      host === "[::1]" ||
+      host.endsWith(".local") ||
+      host.endsWith(".internal") ||
+      /^127\./.test(host) ||
+      /^10\./.test(host) ||
+      /^169\.254\./.test(host) ||
+      /^192\.168\./.test(host) ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(host)
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // GET /api/slack/status — Check if user has Slack configured
 router.get("/status", async (req, res) => {
   try {
@@ -155,7 +180,9 @@ router.get("/callback", async (req, res) => {
 // POST /api/slack/webhook — Direct Incoming Webhook configuration
 router.post("/webhook", async (req, res) => {
   const schema = z.object({
-    webhookUrl: z.string().url(),
+    webhookUrl: z.string().url().refine(isSafeWebhookUrl, {
+      message: "Webhook URL must use HTTPS and point to a public host",
+    }),
     channelName: z.string().default("alerts"),
     teamName: z.string().default("Custom Slack"),
   });
@@ -214,6 +241,13 @@ router.post("/test", async (req, res) => {
     const testPayload = {
       text: `🚀 *Outbox Email Scheduler Test* — Slack alerts are successfully connected to \`${config.channelName}\`! You will receive notifications here whenever a sender reaches their rate limit.`,
     };
+
+    if (!isSafeWebhookUrl(config.webhookUrl)) {
+      return res.status(400).json({
+        error: "Invalid webhook URL",
+        message: "Webhook URL must use HTTPS and point to a public host.",
+      });
+    }
 
     let slackRes;
     try {

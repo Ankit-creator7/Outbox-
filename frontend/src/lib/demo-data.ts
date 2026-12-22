@@ -84,7 +84,7 @@ export let demoSenders: DemoSender[] = [
     smtpHost: "smtp.ethereal.email",
     smtpPort: 587,
     smtpUser: "ukmjoyqkehxizmmn@ethereal.email",
-    smtpPass: "6vbFWApeDekw7kxEyd",
+    smtpPass: "demo-ethereal-pass",
     maxEmailsPerHour: 20,
     createdAt: new Date(Date.now() - 3600000 * 12).toISOString(),
     rateLimit: {
@@ -101,7 +101,7 @@ export let demoSenders: DemoSender[] = [
     smtpHost: "smtp.ethereal.email",
     smtpPort: 587,
     smtpUser: "kazsilayf2tdpufp@ethereal.email",
-    smtpPass: "jSVtNP69pcb5msGhGz",
+    smtpPass: "demo-ethereal-pass",
     maxEmailsPerHour: 20,
     createdAt: new Date(Date.now() - 3600000 * 4).toISOString(),
     rateLimit: {

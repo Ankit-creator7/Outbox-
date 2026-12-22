@@ -371,9 +371,13 @@ export default function Sidebar() {
 
           {/* Bull Board Queue Dashboard */}
           <a
-            href="http://localhost:4000/admin/queues"
-            target="_blank"
-            rel="noreferrer"
+            href={
+              process.env.NEXT_PUBLIC_BACKEND_URL
+                ? `${process.env.NEXT_PUBLIC_BACKEND_URL.replace(/\/+$/, "")}/admin/queues`
+                : "/dashboard/queue"
+            }
+            target={process.env.NEXT_PUBLIC_BACKEND_URL ? "_blank" : undefined}
+            rel={process.env.NEXT_PUBLIC_BACKEND_URL ? "noreferrer" : undefined}
             className="flex items-center justify-between px-3 py-2 text-xs text-slate-300 rounded-xl hover:bg-slate-800/70 transition cursor-pointer group"
           >
             <div className="flex items-center gap-2">

@@ -4,7 +4,12 @@ import { demoSenders, demoUser } from "@/lib/demo-data";
 
 export async function GET(req: NextRequest) {
   return proxyOrFallback(req, "/api/senders", async () => {
-    return NextResponse.json({ senders: demoSenders });
+    return NextResponse.json({
+      senders: demoSenders.map(({ smtpPass, ...safe }) => {
+        void smtpPass;
+        return safe;
+      }),
+    });
   });
 }
 
@@ -31,7 +36,9 @@ export async function POST(req: NextRequest) {
       };
 
       demoSenders.unshift(newSender);
-      return NextResponse.json({ sender: newSender }, { status: 201 });
+      const { smtpPass, ...safeSender } = newSender;
+      void smtpPass;
+      return NextResponse.json({ sender: safeSender }, { status: 201 });
     } catch {
       return NextResponse.json({ error: "Failed to connect sender" }, { status: 400 });
     }

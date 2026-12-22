@@ -19,6 +19,8 @@ frontend/out/
 backend/.env
 frontend/.env
 *.env
+!.env.example
+*.tsbuildinfo
 cookies.txt
 *.cookie
 

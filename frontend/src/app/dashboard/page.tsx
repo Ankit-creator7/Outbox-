@@ -251,9 +251,13 @@ function EmailListContent() {
           </div>
 
           <a
-            href="http://localhost:4000/admin/queues"
-            target="_blank"
-            rel="noreferrer"
+            href={
+              process.env.NEXT_PUBLIC_BACKEND_URL
+                ? `${process.env.NEXT_PUBLIC_BACKEND_URL.replace(/\/+$/, "")}/admin/queues`
+                : "/dashboard/queue"
+            }
+            target={process.env.NEXT_PUBLIC_BACKEND_URL ? "_blank" : undefined}
+            rel={process.env.NEXT_PUBLIC_BACKEND_URL ? "noreferrer" : undefined}
             className="p-4 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl flex items-center justify-between transition group shadow-xs"
           >
             <div>

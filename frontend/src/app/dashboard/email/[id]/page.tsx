@@ -167,9 +167,13 @@ export default function EmailDetailPage() {
           )}
 
           <a
-            href="http://localhost:4000/admin/queues"
-            target="_blank"
-            rel="noopener noreferrer"
+            href={
+              process.env.NEXT_PUBLIC_BACKEND_URL
+                ? `${process.env.NEXT_PUBLIC_BACKEND_URL.replace(/\/+$/, "")}/admin/queues`
+                : "/dashboard/queue"
+            }
+            target={process.env.NEXT_PUBLIC_BACKEND_URL ? "_blank" : undefined}
+            rel={process.env.NEXT_PUBLIC_BACKEND_URL ? "noopener noreferrer" : undefined}
             className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition"
           >
             <Layers className="w-3.5 h-3.5 text-indigo-500" />
@@ -462,9 +466,13 @@ export default function EmailDetailPage() {
 
               {/* Direct Monitor Button */}
               <a
-                href="http://localhost:4000/admin/queues"
-                target="_blank"
-                rel="noopener noreferrer"
+                href={
+                  process.env.NEXT_PUBLIC_BACKEND_URL
+                    ? `${process.env.NEXT_PUBLIC_BACKEND_URL.replace(/\/+$/, "")}/admin/queues`
+                    : "/dashboard/queue"
+                }
+                target={process.env.NEXT_PUBLIC_BACKEND_URL ? "_blank" : undefined}
+                rel={process.env.NEXT_PUBLIC_BACKEND_URL ? "noopener noreferrer" : undefined}
                 className="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition shadow-xs"
               >
                 <Server className="w-3.5 h-3.5 text-indigo-400" />

@@ -154,15 +154,21 @@ export default function QueueDashboardPage() {
             />
           </button>
 
-          <a
-            href="http://localhost:4000/admin/queues"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold transition shadow-xs"
-          >
-            <span>External Window</span>
-            <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
-          </a>
+          {process.env.NEXT_PUBLIC_BACKEND_URL ? (
+            <a
+              href={`${process.env.NEXT_PUBLIC_BACKEND_URL.replace(/\/+$/, "")}/admin/queues`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold transition shadow-xs"
+            >
+              <span>External Window</span>
+              <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
+            </a>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-semibold">
+              Preview Mode
+            </span>
+          )}
         </div>
       </header>
 
@@ -178,10 +184,16 @@ export default function QueueDashboardPage() {
                 <span className="font-semibold text-slate-200">Bull Board Queue Engine</span>
                 <span className="text-slate-400 mx-1.5">•</span>
                 <span className="text-slate-400">
-                  Served directly by Express on{" "}
-                  <code className="bg-slate-800 text-indigo-300 px-1.5 py-0.5 rounded font-mono text-[11px]">
-                    http://localhost:4000/admin/queues
-                  </code>
+                  {process.env.NEXT_PUBLIC_BACKEND_URL ? (
+                    <>
+                      Served by Express on{" "}
+                      <code className="bg-slate-800 text-indigo-300 px-1.5 py-0.5 rounded font-mono text-[11px]">
+                        {process.env.NEXT_PUBLIC_BACKEND_URL.replace(/\/+$/, "")}/admin/queues
+                      </code>
+                    </>
+                  ) : (
+                    "Requires the Express + Redis backend running (NEXT_PUBLIC_BACKEND_URL)"
+                  )}
                 </span>
               </div>
             </div>
@@ -193,25 +205,51 @@ export default function QueueDashboardPage() {
               >
                 ← Back to Overview &amp; Jobs
               </button>
-              <a
-                href="http://localhost:4000/admin/queues"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-semibold flex items-center gap-1.5 transition cursor-pointer"
-              >
-                <span>Open in Tab</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
+              {process.env.NEXT_PUBLIC_BACKEND_URL && (
+                <a
+                  href={`${process.env.NEXT_PUBLIC_BACKEND_URL.replace(/\/+$/, "")}/admin/queues`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-semibold flex items-center gap-1.5 transition cursor-pointer"
+                >
+                  <span>Open in Tab</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
             </div>
           </div>
 
-          <div className="flex-1 w-full rounded-2xl overflow-hidden border border-slate-800 shadow-xl bg-slate-900">
-            <iframe
-              src="http://localhost:4000/admin/queues"
-              title="Bull Board"
-              className="w-full h-full border-0"
-            />
-          </div>
+          {process.env.NEXT_PUBLIC_BACKEND_URL ? (
+            <div className="flex-1 w-full rounded-2xl overflow-hidden border border-slate-800 shadow-xl bg-slate-900">
+              <iframe
+                src={`${process.env.NEXT_PUBLIC_BACKEND_URL.replace(/\/+$/, "")}/admin/queues`}
+                title="Bull Board"
+                className="w-full h-full border-0"
+              />
+            </div>
+          ) : (
+            <div className="flex-1 w-full rounded-2xl border border-slate-800 shadow-xl bg-slate-900/90 flex items-center justify-center p-8 text-center">
+              <div className="max-w-md space-y-3">
+                <Server className="w-10 h-10 text-indigo-400 mx-auto" />
+                <h3 className="text-base font-bold text-white">
+                  Live Bull Board Runs With the Backend Worker
+                </h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  This hosted Vercel preview runs in resilient demo mode without a live Redis/PostgreSQL
+                  instance attached. Switch to <strong className="text-slate-200">Overview &amp; Jobs</strong> to
+                  inspect sample queue metrics, or run <code className="bg-slate-800 text-indigo-300 px-1.5 py-0.5 rounded font-mono text-[11px]">docker compose up -d</code> locally
+                  to launch the full BullMQ engine and Bull Board dashboard.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("overview")}
+                  className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold transition cursor-pointer"
+                >
+                  View Overview &amp; Jobs
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         /* Overview & Live Metrics Dashboard */

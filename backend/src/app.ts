@@ -20,6 +20,7 @@ import campaignsRoutes from "./routes/campaigns.routes";
 import emailsRoutes from "./routes/emails.routes";
 import slackRoutes from "./routes/slack.routes";
 import { bullBoardRouter, queueStatsRouter } from "./routes/admin.routes";
+import { requireAuth } from "./auth/middleware";
 
 export const app = express();
 
@@ -97,7 +98,7 @@ app.use("/api/campaigns", campaignsRoutes);
 app.use("/api/emails", emailsRoutes);
 app.use("/api/slack", slackRoutes);
 app.use("/api/queue", queueStatsRouter);
-app.use("/admin/queues", bullBoardRouter);
+app.use("/admin/queues", requireAuth, bullBoardRouter);
 
 // ─── 404 Handler ────────────────────────────────────────────────────────────
 app.use((req: Request, res: Response) => {
@@ -120,9 +121,12 @@ app.use((err: any, req: Request, res: Response, next: NextFunction) => {
   );
 
   const statusCode = err.status || err.statusCode || 500;
+  const isServerErrorInProd = statusCode >= 500 && env.NODE_ENV === "production";
   res.status(statusCode).json({
     error: err.name || "Internal Server Error",
-    message: err.message || "An unexpected error occurred",
+    message: isServerErrorInProd
+      ? "An unexpected error occurred"
+      : err.message || "An unexpected error occurred",
     ...(env.NODE_ENV === "development" ? { stack: err.stack } : {}),
   });
 });

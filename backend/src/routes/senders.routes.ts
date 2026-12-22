@@ -13,6 +13,12 @@ import { logger } from "../lib/logger";
 const router = Router();
 router.use(requireAuth);
 
+function sanitizeSender<T extends { smtpPass?: string }>(sender: T): Omit<T, "smtpPass"> {
+  const { smtpPass, ...safe } = sender;
+  void smtpPass;
+  return safe;
+}
+
 const senderSchema = z.object({
   email: z.string().email(),
   displayName: z.string().min(1),
@@ -39,7 +45,7 @@ router.get("/", async (req, res) => {
           sender.maxEmailsPerHour
         );
         return {
-          ...sender,
+          ...sanitizeSender(sender),
           rateLimit: rateStatus,
         };
       })
@@ -81,7 +87,7 @@ router.post("/", async (req, res) => {
     });
 
     logger.info({ senderId: sender.id, email: sender.email }, "Sender connected");
-    res.status(201).json({ sender });
+    res.status(201).json({ sender: sanitizeSender(sender) });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: "Validation failed", details: error.errors });
@@ -170,7 +176,7 @@ router.post("/provision-ethereal", async (req, res) => {
     );
 
     res.status(201).json({
-      sender,
+      sender: sanitizeSender(sender),
       webUrl: testAccount.web,
       message: `Ethereal sender "${displayName}" provisioned successfully!`,
     });
@@ -210,7 +216,7 @@ router.patch("/:id", async (req, res) => {
       data,
     });
 
-    res.json({ sender: updated });
+    res.json({ sender: sanitizeSender(updated) });
   } catch (error) {
     res.status(500).json({ error: "Failed to update sender" });
   }
